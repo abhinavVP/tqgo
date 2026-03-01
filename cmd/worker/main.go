@@ -25,6 +25,8 @@ func main(){
 		go worker.Worker(i+1, cfg)
 	}
 	go worker.Scheduler(cfg)
+	go worker.Monitor(cfg)
+	go worker.PersistDLQ("dlq.log", cfg)
 
 	select{}
 }

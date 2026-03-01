@@ -10,29 +10,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func pushToDLQ(id int, t task.Task, cfg *task.Config){
-	
-	log.Printf("[worker %d] - [task %s] - max retires exceeded; killing task!", id, t.Id[:4])
-
-	data,err := json.Marshal(t);
-	if err!=nil{
-		fallback := map[string]any{
-			"id":       t.Id,
-			"type":     t.Type,
-			"attempts": t.Attempts,
-			"error":    t.Error,
-		}
-		
-		data, _ = json.Marshal(fallback)
-	}
-	
-	rn := time.Now().Unix()
-	cfg.Rdb.ZAdd(cfg.Ctx, cfg.DeadLetterQueue, redis.Z{
-		Score: float64(rn),
-		Member: data,
-	})
-}
-
 func pushToDelayed(id int, t task.Task, cfg *task.Config){
 
 	data, err := json.Marshal(t)

@@ -9,6 +9,7 @@ import (
 const MQ = "tasks"
 const DQ = "tasks:delayed"
 const DLQ = "tasks:dead"
+const PQ = "tasks:processing"
 const MAX_RETRIES = 3
 
 type Task struct {
@@ -25,6 +26,7 @@ type Config struct{
 	MainQueue string
 	DelayedQueue string
 	DeadLetterQueue string
+	ProcessingQueue string
 }
 
 func Setup(ctx context.Context) (*Config, error) {
@@ -39,5 +41,6 @@ func Setup(ctx context.Context) (*Config, error) {
 		MainQueue: MQ,
 		DelayedQueue: DQ,
 		DeadLetterQueue: DLQ,
+		ProcessingQueue: PQ,
     }, nil
 }

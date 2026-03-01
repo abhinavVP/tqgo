@@ -4,28 +4,38 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"goq/internal/task"
 	"log"
 	"time"
-	"goq/internal/task"
 
 )
 
 const MAX_RETRIES = 3
 var msg_retries int
 
-var handlers = map[string]func(int, task.Task) error{
+var handlers = map[string]func(int, task.Task, *task.Config) error{
 	"email" : handleEmail,
 	"message" : handleMessage,
 }
 
-func handleEmail(id int, t task.Task) error{
+func handleEmail(id int, t task.Task, cfg *task.Config) error{
+	if err := startProcessing(t, cfg); err != nil{
+		return err
+	}
 	log.Printf("[worker %d] - [task %s] - executing mailing task...", id, t.Id[:4])
 	time.Sleep(time.Second * 3)
+
+	if err := finishProcessing(t, cfg); err != nil{
+		return err
+	}
 	log.Printf("[worker %d] - [task %s] - task completed !", id, t.Id[:4])
 	return nil
 }
 
-func handleMessage(id int, t task.Task) error{
+func handleMessage(id int, t task.Task, cfg *task.Config) error{
+	if err := startProcessing(t, cfg); err != nil{
+		return err
+	}
 	msg_retries++
 	log.Printf("[worker %d] - [task %s] - executing messaging task...", id, t.Id[:4])
 	time.Sleep(time.Second * 2)
@@ -33,7 +43,11 @@ func handleMessage(id int, t task.Task) error{
 		err_msg := fmt.Sprintf("[worker %d] - [task %s] - falied to send message",id, t.Id[:4])
 		return errors.New(err_msg)
 	}
+	if err := finishProcessing(t, cfg); err != nil{
+		return err
+	}
 	log.Printf("[worker %d] - [task %s] - task completed !", id, t.Id[:4])
+
 	return nil
 }
 
@@ -59,7 +73,7 @@ func Worker(id int, cfg *task.Config){
 			continue
 		}
 
-		if err := handler(id, t); err != nil{
+		if err := handler(id, t, cfg); err != nil{
 			retry(id, t, cfg, err)
 		}
 
